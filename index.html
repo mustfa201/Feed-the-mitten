@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feed the Cat 🐱</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #ffe4f1, #fff3d8);
+      font-family: Arial, sans-serif;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    #game {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      height: 500px;
+      border: 3px solid #ff7cae;
+      border-radius: 16px;
+      background: #fff;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #cat {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 3rem;
+      transition: left 0.1s linear;
+    }
+
+    .item {
+      position: absolute;
+      top: 0;
+      font-size: 2rem;
+    }
+
+    #score {
+      margin-top: 12px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #444;
+    }
+
+    #loveMessage {
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #e63972;
+      padding: 20px;
+      border-radius: 16px;
+      gap: 20px;
+    }
+
+    #playAgain {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      background: #ff7cae;
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #playAgain:active {
+      transform: scale(0.95);
+      background: #ff5f98;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐱 Feed the Cat!</h1>
+  <div id="game">
+    <div id="cat">🐱</div>
+    <div id="loveMessage">
+      ❤️ I love you very cherry much meri Mitten 🍒
+      <button id="playAgain">Play Again</button>
+    </div>
+  </div>
+  <div id="score">Score: 0</div>
+
+  <script>
+    const game = document.getElementById("game");
+    const cat = document.getElementById("cat");
+    const scoreDisplay = document.getElementById("score");
+    const loveMessage = document.getElementById("loveMessage");
+    const playAgainBtn = document.getElementById("playAgain");
+
+    let score = 0;
+    let catX = game.offsetWidth / 2 - 20;
+    let gameInterval;
+
+    function setCat(x) {
+      if (x < 0) x = 0;
+      if (x > game.offsetWidth - 40) x = game.offsetWidth - 40;
+      catX = x;
+      cat.style.left = catX + "px";
+    }
+
+    // Touch movement
+    let isDragging = false;
+    game.addEventListener("touchstart", (e) => {
+      isDragging = true;
+      setCat(e.touches[0].clientX - game.getBoundingClientRect().left - 20);
+    });
+
+    game.addEventListener("touchmove", (e) => {
+      if (!isDragging) return;
+      setCat(e.touches[0].clientX - game.getBoundingClientRect().left - 20);
+    });
+
+    game.addEventListener("touchend", () => {
+      isDragging = false;
+    });
+
+    // Food & bad items
+    const items = [
+      {emoji: "🍣", value: 5}, 
+      {emoji: "🍎", value: 3}, 
+      {emoji: "🍪", value: 2}, 
+      {emoji: "🧁", value: 4}, 
+      {emoji: "🍒", value: 6},
+      {emoji: "💣", value: -5}, 
+      {emoji: "🔪", value: -3}
+    ];
+
+    function dropItem() {
+      const item = document.createElement("div");
+      item.classList.add("item");
+      const choice = items[Math.floor(Math.random() * items.length)];
+      item.textContent = choice.emoji;
+      item.dataset.value = choice.value;
+
+      let itemX = Math.random() * (game.offsetWidth - 30);
+      item.style.left = itemX + "px";
+      game.appendChild(item);
+
+      let itemY = 0;
+      const fall = setInterval(() => {
+        itemY += 4;
+        item.style.top = itemY + "px";
+
+        const catRect = cat.getBoundingClientRect();
+        const itemRect = item.getBoundingClientRect();
+
+        if (
+          itemRect.bottom >= catRect.top &&
+          itemRect.left < catRect.right &&
+          itemRect.right > catRect.left
+        ) {
+          score += parseInt(item.dataset.value);
+          if (score < 0) score = 0;
+          scoreDisplay.textContent = "Score: " + score;
+          item.remove();
+          clearInterval(fall);
+
+          if (score >= 50) {
+            clearInterval(gameInterval);
+            loveMessage.style.display = "flex";
+          }
+        } else if (itemY > game.offsetHeight) {
+          item.remove();
+          clearInterval(fall);
+        }
+      }, 30);
+    }
+
+    function startGame() {
+      score = 0;
+      scoreDisplay.textContent = "Score: " + score;
+      loveMessage.style.display = "none";
+      document.querySelectorAll(".item").forEach(el => el.remove());
+      clearInterval(gameInterval);
+      gameInterval = setInterval(dropItem, 1500);
+    }
+
+    playAgainBtn.addEventListener("click", () => {
+      startGame();
+    });
+
+    startGame();
+  </script>
+</body>
+</html>
